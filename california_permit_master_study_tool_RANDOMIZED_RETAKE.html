@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>California Permit Master Study Tool</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#17202a;--muted:#667085;--accent:#1264a3;--good:#087443;--bad:#b42318;--border:#d0d5dd}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{background:#0b3d62;color:white;padding:24px 18px;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px #0002}
+.wrap{max-width:900px;margin:auto}h1{margin:0 0 6px;font-size:26px}header p{margin:0;color:#d9edf7}
+.progress{height:8px;background:#ffffff33;border-radius:99px;margin-top:16px;overflow:hidden}.bar{height:100%;width:0;background:#7dd3fc;transition:.2s}
+main{padding:22px 14px 70px}.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;margin:0 0 16px;box-shadow:0 2px 8px #0000000a}
+.qnum{font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.05em}.question{font-size:20px;font-weight:700;margin:8px 0 16px}
+.option{display:block;border:1px solid var(--border);border-radius:12px;padding:13px 14px;margin:9px 0;cursor:pointer;transition:.15s}.option:hover{border-color:var(--accent);background:#f5fbff}.option input{margin-right:10px}
+.option.correct{border-color:#34a853;background:#ecfdf3}.option.wrong{border-color:#f04438;background:#fff1f0}
+.feedback{display:none;margin-top:14px;padding:14px;border-radius:12px}.feedback.show{display:block}.feedback.good{background:#ecfdf3;color:#05603a}.feedback.bad{background:#fff1f0;color:#912018}
+.explain{margin-top:7px;color:inherit;font-size:14px;line-height:1.5}
+button{border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer;background:var(--accent);color:white}.secondary{background:#e7eef4;color:#17324d}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.score{font-size:28px;font-weight:800}.hidden{display:none}.small{font-size:13px;color:var(--muted);line-height:1.5}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.nav button{background:#e7eef4;color:#17324d;padding:8px 10px}.nav button.active{background:var(--accent);color:white}
+@media(max-width:600px){.question{font-size:18px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>California Permit Master Study Tool</h1>
+<p>50-question randomized Class C practice • instant explanations • fail after 4 wrong</p>
+<div class="progress"><div id="bar" class="bar"></div></div>
+</div></header>
+<main class="wrap">
+<div class="card">
+<strong>How to use it:</strong> Pick an answer. The site immediately tells you whether you are right and explains the rule. The questions and answer choices are randomized each attempt. If you get 4 wrong, the attempt ends immediately. Use <b>Review Mistakes</b> or <b>Retake Test</b> afterward.
+<p class="small">This is a study tool based on the California DMV handbook and official Class C sample-test topics. It is not a copy of the live DMV exam or a guarantee of the exact questions you will receive.</p>
+</div>
+<div id="nav" class="nav"></div>
+<div id="quiz"></div>
+<div class="card" id="result" style="display:none">
+<div class="score" id="score"></div>
+<p id="summary"></p>
+<div class="actions"><button onclick="reviewMistakes()">Review mistakes</button><button class="secondary" onclick="resetQuiz()">Retake Test</button></div>
+</div>
+</main>
+<script>
+const questions=[
+["When entering a freeway, you should generally:",["Stop at the end of the acceleration lane","Enter at or near the speed of freeway traffic","Enter significantly slower than freeway traffic"],1,"Use the acceleration lane to approach the speed of freeway traffic and merge safely."],
+["California's Basic Speed Law means you must:",["Always drive exactly the posted speed limit","Drive at the same speed as everyone around you","Never drive faster than is safe for current conditions"],2,"The posted limit is not permission to drive at an unsafe speed for weather, traffic, road, or visibility conditions."],
+["A curb painted red means:",["No stopping, standing, or parking","Loading passengers only","Parking is allowed for 15 minutes"],0,"A red curb prohibits stopping, standing, or parking."],
+["A curb painted blue is generally reserved for:",["Anyone making a quick stop","Vehicles displaying a valid disabled-person placard or plate","Commercial vehicles only"],1,"Blue curbs are for disabled parking when the vehicle displays the required placard or plate."],
+["When approaching an oncoming vehicle at night, you should switch from high beams to low beams within:",["300 feet","500 feet","700 feet"],1,"California's rule is to dim high beams within 500 feet of an approaching vehicle."],
+["A school bus ahead begins flashing yellow warning lights. You should:",["Stop immediately","Slow down and prepare to stop","Pass before the lights turn red"],1,"Yellow school-bus warning lights mean slow down and prepare to stop; flashing red lights require stopping."],
+["When making a left turn, you must yield to:",["Oncoming vehicles close enough to be dangerous","Only pedestrians","Vehicles behind you"],0,"Left-turning drivers must yield to approaching traffic close enough to be a hazard."],
+["If traffic is backed up and you cannot completely cross railroad tracks, you should:",["Enter the crossing and wait on the tracks","Wait until there is enough room to cross completely","Follow the vehicle ahead onto the tracks"],1,"Never enter a railroad crossing unless you can clear the tracks completely."],
+["Large trucks have:",["Smaller blind spots than passenger vehicles","No blind spots directly behind them","Large blind spots that make it harder for truck drivers to see you"],2,"Large trucks have significant blind spots, especially around the sides and rear."],
+["If someone is following you too closely, the safest response is generally to:",["Brake suddenly","Increase your speed substantially","Change lanes when safe and allow them to pass"],2,"Avoid escalating the situation. When safe, let the tailgater pass."],
+["A flashing red traffic signal means:",["Slow down and proceed","Stop completely, then proceed when safe","Treat it like a flashing yellow"],1,"A flashing red signal is treated like a stop sign."],
+["You should use your turn signal:",["Only when another vehicle is nearby","Only during the last 100 feet before a turn","Before turning, changing lanes, or pulling away from a curb"],2,"Signal early enough to communicate your intention before the maneuver."],
+["Unless otherwise posted, the speed limit in a residential or business district is generally:",["25 mph","30 mph","35 mph"],0,"California generally sets 25 mph in residential and business districts unless posted otherwise."],
+["You are driving in heavy rain. Which is safest?",["Use high beams","Slow down and increase following distance","Follow the vehicle ahead closely"],1,"Rain reduces traction and visibility, so slow down and leave more space."],
+["A pedestrian is crossing in a marked or unmarked crosswalk. You must:",["Yield to the pedestrian","Honk so they move faster","Continue if you have a green light"],0,"Drivers must yield to pedestrians in crosswalks, including unmarked crosswalks at intersections."],
+["When parking downhill next to a curb, your front wheels should generally point:",["Straight ahead","Toward the curb","Away from the curb"],1,"Downhill with a curb: turn the front wheels toward the curb so the vehicle would roll into it."],
+["If your vehicle starts to skid, you should:",["Slam on the brakes","Steer in the direction you want the vehicle to go","Turn sharply in the opposite direction"],1,"Avoid sudden braking or overcorrection; steer toward your intended path."],
+["You must report a collision to the DMV when:",["There is any damage at all","Anyone is injured or killed, or property damage is more than $1,000","The police do not arrive"],1,"California requires an SR-1 report for qualifying collisions, including injury/death or property damage over the statutory threshold."],
+["When driving behind a motorcycle, you should:",["Leave more following distance than behind a car","Follow closely","Drive beside it"],0,"Motorcycles can stop quickly and are more vulnerable; allow extra following distance."],
+["A yellow diamond-shaped sign usually means:",["A regulatory law","A warning about a road condition or hazard ahead","A destination or service location"],1,"Yellow diamond signs are warning signs."],
+["At a stop sign, you must stop:",["Before the limit line or crosswalk","After the crosswalk","Wherever you can see cross traffic"],0,"Stop before the limit line. If there is no line, stop before the crosswalk or intersection as required."],
+["When changing lanes on a freeway, you should:",["Check mirrors only","Signal, check mirrors and blind spot, then move when safe","Signal after moving"],1,"Signal, check mirrors, check the blind spot, and change only when safe."],
+["If you are driving slower than the normal flow of traffic, you should generally:",["Stay in the left lane","Drive in the right lane when possible","Drive on the shoulder"],1,"Slower traffic should generally use the right lane so faster traffic can pass."],
+["A driver approaching a pedestrian with a white cane should:",["Honk","Stop and yield the right-of-way","Continue if the pedestrian is not in a crosswalk"],1,"A pedestrian using a white cane or guide dog must be given special caution and right-of-way."],
+["At a red light, you want to turn right. You may:",["Turn without stopping if clear","After stopping completely and yielding, unless prohibited","Only turn when the light turns green"],1,"A right turn on red requires a complete stop first, then yielding and ensuring the turn is legal."],
+["If you become tired while driving, you should:",["Turn up the music","Open the windows","Pull over somewhere safe and rest"],2,"Fatigue is dangerous. Stop driving and rest in a safe place."],
+["When driving at night, you should:",["Drive faster than your headlights reach","Reduce speed if you cannot see far ahead","Use high beams at all times"],1,"Your speed should allow you to stop within the distance you can see."],
+["If an emergency vehicle with flashing lights and a siren approaches from behind, you should:",["Stop immediately wherever you are","Pull to the right edge and stop","Speed up"],1,"Yield to the emergency vehicle by moving right and stopping when safe."],
+["Two vehicles arrive at an uncontrolled intersection at about the same time. Who generally has the right-of-way?",["Vehicle on the left","Vehicle on the right","Larger vehicle"],1,"When vehicles arrive at approximately the same time, the vehicle on the right generally goes first."],
+["A solid yellow line next to a broken yellow line generally means:",["Passing is allowed only for the driver next to the broken line","Passing is allowed both directions","Passing is prohibited both directions"],0,"The driver next to the broken yellow line may pass when it is safe and legal."],
+["Before driving, you should adjust your mirrors and seat:",["While moving","Before you start driving","Only if another driver tells you"],1,"Make adjustments before moving so you are not distracted while driving."],
+["If a traffic signal is not working, you should:",["Treat the intersection like a four-way stop","Continue without stopping","Wait for someone else to go first"],0,"A dark/nonfunctioning signal should be approached cautiously and treated as a stop-controlled intersection."],
+["When approaching a bicyclist, you should:",["Pass as closely as possible","Give the bicyclist enough space and pass safely","Honk continuously"],1,"Give bicyclists adequate space and pass only when safe and legal."],
+["A good minimum following-distance rule under normal conditions is generally:",["1 second","3 seconds","10 seconds"],1,"Use at least three seconds in normal conditions and increase the gap when conditions are poor."],
+["If you see a pedestrian using a white cane or guide dog, you should:",["Give them the right-of-way","Honk","Pass quickly"],0,"Give pedestrians using a white cane or guide dog the right-of-way and extra caution."],
+["When entering a freeway, use the acceleration lane to:",["Stop before entering","Reach or approach the speed of freeway traffic","Drive slower than freeway traffic"],1,"The acceleration lane helps you reach an appropriate merging speed."],
+["You are driving in fog. Which headlights should you use?",["High beams","Low beams","Parking lights only"],1,"Low beams reduce glare reflected back by fog."],
+["If you miss your freeway exit, you should:",["Stop and back up","Make a U-turn through the median","Continue to the next exit"],2,"Never back up or make an unsafe U-turn on a freeway."],
+["A solid white line between lanes generally means:",["Avoid changing lanes unless necessary","Passing is required","Traffic moves in opposite directions"],0,"White lines separate lanes moving in the same direction; a solid line generally discourages lane changes."],
+["If you are involved in a collision, you should:",["Leave if your vehicle still works","Stop and exchange information","Only stop if asked"],1,"Stop and follow the required collision procedures; do not simply leave."],
+["At a crosswalk where a pedestrian is crossing, you should:",["Stop only if halfway across","Yield and allow the pedestrian to cross safely","Honk and continue"],1,"Yield and give the pedestrian enough time and space to cross safely."],
+["If driving on a wet road, you should:",["Increase following distance","Decrease following distance","Keep exactly the same distance"],0,"Wet roads require more stopping distance."],
+["You should use your headlights:",["Only after it is completely dark","When conditions make it difficult to see, such as darkness, rain, or fog","Only on freeways"],1,"Headlights improve visibility and help others see you when conditions require them."],
+["If your brakes suddenly fail, a useful response is to:",["Shift to a lower gear and try to slow safely","Turn off the engine immediately","Accelerate"],0,"Try to slow the vehicle safely using available braking/gear techniques and move toward a safe location."],
+["When driving behind another vehicle at night, you should switch to low beams when within:",["300 feet","500 feet","700 feet"],1,"When following another vehicle, dim high beams within 300 feet; the 500-foot rule applies to oncoming traffic."],
+["A red-and-white triangular sign means:",["Stop","Yield","Railroad crossing"],1,"A red-and-white triangle is a yield sign."],
+["If you are being passed by another vehicle, you should:",["Speed up","Maintain your speed or slow slightly","Move into the passing vehicle's lane"],1,"Do not race or block a passing vehicle."],
+["At a railroad crossing with flashing red lights, you must:",["Slow down and continue if no train is visible","Stop and remain stopped until it is safe","Drive around the lights"],1,"Flashing red railroad signals require a stop; proceed only when safe and legal."],
+["If an emergency vehicle is stopped on the side of the freeway with flashing lights, you should:",["Move over when safe, or slow down if you cannot","Maintain speed","Stop immediately in your lane"],0,"California's move-over requirements call for moving to another lane when safe or slowing when you cannot."],
+["For a driver under 21, California's zero-tolerance BAC rule generally makes it illegal to drive with a BAC of:",["0.08% or higher","0.05% or higher","0.01% or higher"],2,"California's under-21 zero-tolerance rule applies at 0.01% BAC or higher, subject to the specific law and circumstances."]
+];
+
+let testQuestions=[], answers={}, locked={}, mistakes=new Set(), wrongCount=0, testEnded=false;
+const quiz=document.getElementById("quiz"), nav=document.getElementById("nav"), bar=document.getElementById("bar"), result=document.getElementById("result");
+
+function shuffle(arr){
+ const a=[...arr];
+ for(let i=a.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [a[i],a[j]]=[a[j],a[i]];
+ }
+ return a;
+}
+
+function makeRandomTest(){
+ return shuffle(questions).map(q=>{
+  const correctText=q[1][q[2]];
+  const choices=shuffle(q[1]);
+  return [q[0],choices,choices.indexOf(correctText),q[3]];
+ });
+}
+
+function startTest(){
+ testQuestions=makeRandomTest();
+ answers={}; locked={}; mistakes=new Set(); wrongCount=0; testEnded=false;
+ result.style.display="none";
+ document.getElementById("score").textContent="";
+ document.getElementById("summary").textContent="";
+ renderNav(); render();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function renderNav(){
+ nav.innerHTML=testQuestions.map((_,i)=>`<button onclick="document.getElementById('q${i}').scrollIntoView({behavior:'smooth'})" id="n${i}">${i+1}</button>`).join("");
+}
+
+function render(){
+ quiz.innerHTML=testQuestions.map((q,i)=>`
+ <div class="card" id="q${i}">
+  <div class="qnum">Question ${i+1} of ${testQuestions.length}</div>
+  <div class="question">${q[0]}</div>
+  ${q[1].map((o,j)=>`<label class="option" id="o${i}-${j}"><input type="radio" name="q${i}" value="${j}" onchange="answer(${i},${j})"> <b>${String.fromCharCode(65+j)}.</b> ${o}</label>`).join("")}
+  <div class="feedback" id="f${i}"></div>
+ </div>`).join("");
+ updateProgress();
+}
+
+function answer(i,j){
+ if(testEnded || locked[i]) return;
+ locked[i]=true; answers[i]=j;
+ const q=testQuestions[i], correct=j===q[2], f=document.getElementById("f"+i);
+ document.querySelectorAll(`#q${i} .option`).forEach((el,k)=>{
+  el.querySelector("input").disabled=true;
+  if(k===q[2]) el.classList.add("correct");
+  if(k===j&&!correct) el.classList.add("wrong");
+ });
+ if(!correct){
+  mistakes.add(i); wrongCount++;
+  f.className="feedback show bad";
+  f.innerHTML=`<b>❌ Not quite.</b> Correct answer: <b>${String.fromCharCode(65+q[2])}. ${q[1][q[2]]}</b><div class="explain">${q[3]}</div>`;
+ } else {
+  f.className="feedback show good";
+  f.innerHTML=`<b>✅ Correct!</b><div class="explain">${q[3]}</div>`;
+ }
+ document.getElementById("n"+i).classList.add(correct?"correct":"wrong");
+ updateProgress();
+ if(wrongCount>3){
+  failTest();
+  return;
+ }
+ if(Object.keys(answers).length===testQuestions.length) showResult();
+}
+
+function updateProgress(){
+ const n=Object.keys(answers).length;
+ bar.style.width=(n/testQuestions.length*100)+"%";
+}
+
+function stopInputs(){
+ quiz.querySelectorAll("input").forEach(x=>x.disabled=true);
+}
+
+function failTest(){
+ testEnded=true; stopInputs();
+ result.style.display="block";
+ document.getElementById("score").textContent="❌ FAILED";
+ document.getElementById("summary").textContent=`You got 4 questions wrong, so this attempt ends immediately. You answered ${Object.keys(answers).length} question(s). Tap Retake Test for a newly randomized test.`;
+ result.scrollIntoView({behavior:"smooth"});
+}
+
+function showResult(){
+ testEnded=true;
+ const correct=testQuestions.reduce((s,q,i)=>s+(answers[i]===q[2]?1:0),0);
+ result.style.display="block";
+ document.getElementById("score").textContent=`✅ PASSED — ${correct}/${testQuestions.length} (${Math.round(correct/testQuestions.length*100)}%)`;
+ document.getElementById("summary").textContent=`You missed ${wrongCount} question(s). Tap Retake Test for a newly randomized test.`;
+ result.scrollIntoView({behavior:"smooth"});
+}
+
+function reviewMistakes(){
+ testQuestions.forEach((_,i)=>{
+  const el=document.getElementById("q"+i);
+  if(!mistakes.has(i)) el.classList.add("hidden");
+  else el.classList.remove("hidden");
+ });
+ result.style.display="none";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function resetQuiz(){ startTest(); }
+
+startTest();
+</script>
+</body>
+</html>
